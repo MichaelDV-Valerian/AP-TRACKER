@@ -55,6 +55,49 @@
         </div>
     </div>
 
+    <!-- Modal Opsi Import JSON -->
+    <div id="import-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 transition-opacity">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 transform transition-all border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="p-3 rounded-xl bg-indigo-100 text-indigo-600">
+                        <i data-lucide="file-json" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Import Data JSON</h3>
+                        <p id="import-file-info" class="text-xs text-slate-500">0 catatan ditemukan</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeImportModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 mb-5 text-xs text-slate-600 space-y-1.5">
+                <p class="font-semibold text-slate-800">Pilih metode import data ke aplikasi:</p>
+                <p>• <strong class="text-indigo-700">Gabungkan (Merge):</strong> Menambahkan data baru dari file JSON tanpa menghapus data yang ada saat ini (ID yang sama otomatis dilewati).</p>
+                <p>• <strong class="text-rose-700">Timpa Semua (Replace):</strong> Menghapus seluruh data saat ini dan menggantinya dengan isi file JSON.</p>
+            </div>
+
+            <div class="flex flex-col gap-2.5">
+                <button type="button" onclick="executeImportJSON('merge')"
+                    class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors cursor-pointer">
+                    <i data-lucide="git-merge" class="w-4 h-4"></i>
+                    <span>Gabungkan dengan Data Sekarang</span>
+                </button>
+                <button type="button" onclick="executeImportJSON('replace')"
+                    class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    <span>Timpa Semua Data (Restore Backup)</span>
+                </button>
+                <button type="button" onclick="closeImportModal()"
+                    class="w-full px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer mt-1">
+                    Batal
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Input Pembayaran (Cicilan / Pelunasan) -->
     <div id="payment-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden border border-slate-100 my-auto">
@@ -219,25 +262,48 @@
 
     <!-- Header / Navbar -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="bg-blue-600 text-white p-2 rounded-xl shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="bg-blue-600 text-white p-2 rounded-xl shadow-sm shrink-0">
                     <i data-lucide="wallet" class="w-6 h-6"></i>
                 </div>
-                <div>
+                <div class="truncate">
                     <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-none">AP Tracker</h1>
-                    <p class="text-xs text-slate-500 mt-1">Pencatat Hutang Supplier, Cicilan & Jatuh Tempo</p>
+                    <p class="text-xs text-slate-500 mt-1 truncate">Pencatat Hutang Supplier, Cicilan & Jatuh Tempo</p>
                 </div>
             </div>
-            <div class="flex items-center gap-2 sm:gap-3">
-                <span id="current-date-display" class="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg">
+
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <span id="current-date-display" class="hidden xl:inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg mr-1">
                     <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-500"></i>
                     <span>Hari ini</span>
                 </span>
-                <button type="button" onclick="exportToCSV()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all shadow-2xs cursor-pointer">
+
+                <!-- Input File Tersembunyi untuk Import JSON -->
+                <input type="file" id="json-file-input" accept=".json,application/json" class="hidden" onchange="handleJSONFileSelect(event)">
+
+                <!-- Tombol Import JSON -->
+                <button type="button" onclick="triggerImportJSON()" title="Import / Restore Data dari File JSON"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-all shadow-2xs cursor-pointer">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Import JSON</span>
+                    <span class="md:hidden">Import</span>
+                </button>
+
+                <!-- Tombol Export JSON -->
+                <button type="button" onclick="exportToJSON()" title="Backup Data ke File JSON"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-all shadow-2xs cursor-pointer">
+                    <i data-lucide="file-json" class="w-4 h-4 text-slate-600"></i>
+                    <span class="hidden md:inline">Export JSON</span>
+                    <span class="md:hidden">JSON</span>
+                </button>
+
+                <!-- Tombol Export CSV / Excel -->
+                <button type="button" onclick="exportToCSV()" title="Download Laporan CSV / Excel"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all shadow-2xs cursor-pointer">
                     <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">Export Excel / CSV</span>
-                    <span class="sm:hidden">Export</span>
+                    <span class="hidden md:inline">Export CSV</span>
+                    <span class="md:hidden">CSV</span>
                 </button>
             </div>
         </div>
@@ -477,13 +543,20 @@
                 </div>
                 <h3 class="text-base font-bold text-slate-800">Belum ada data hutang</h3>
                 <p id="empty-state-desc" class="text-sm text-slate-500 max-w-sm mx-auto mt-1">
-                    Silakan tambahkan catatan hutang supplier baru melalui formulir di atas.
+                    Silakan tambahkan catatan hutang supplier baru melalui formulir di atas atau import file JSON.
                 </p>
-                <button type="button" id="load-sample-btn" onclick="loadSampleData()"
-                    class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 transition-colors cursor-pointer">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                    <span>Isi Contoh Data Simulasi</span>
-                </button>
+                <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+                    <button type="button" id="load-sample-btn" onclick="loadSampleData()"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 transition-colors cursor-pointer">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        <span>Isi Contoh Data Simulasi</span>
+                    </button>
+                    <button type="button" id="empty-import-btn" onclick="triggerImportJSON()"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors cursor-pointer">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                        <span>Import File JSON</span>
+                    </button>
+                </div>
             </div>
         </section>
 
@@ -492,7 +565,7 @@
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200/80 py-4 mt-auto">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-            <p>Data tersimpan otomatis di browser perangkat Anda (Local Storage).</p>
+            <p>Data tersimpan otomatis di browser perangkat Anda (Local Storage). Gunakan Export JSON untuk backup.</p>
             <button type="button" onclick="confirmResetAll()" class="text-slate-400 hover:text-rose-600 transition-colors cursor-pointer">
                 Reset Semua Data
             </button>
@@ -509,6 +582,7 @@
         let currentFilter = 'all'; // 'all', 'unpaid', 'partial', 'urgent', 'paid'
         let searchQuery = '';
         let pendingConfirmAction = null;
+        let pendingImportRecords = [];
 
         // ==========================================
         // FORMATTER MATA UANG & TANGGAL INDONESIA
@@ -712,6 +786,185 @@
             supplierInput.focus();
 
             showToast(`Hutang ke ${supplier} berhasil ditambahkan`, 'success');
+        };
+
+        // ==========================================
+        // FITUR EXPORT & IMPORT FILE JSON
+        // ==========================================
+        const exportToJSON = () => {
+            if (debts.length === 0) {
+                showToast('Tidak ada data untuk di-export ke JSON', 'error');
+                return;
+            }
+
+            const exportPayload = {
+                app: 'AP Tracker',
+                version: 2,
+                exportedAt: new Date().toISOString(),
+                totalRecords: debts.length,
+                data: debts
+            };
+
+            const jsonString = JSON.stringify(exportPayload, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            const todayStr = getTodayDateString();
+            link.setAttribute('href', url);
+            link.setAttribute('download', `Backup_AP_Tracker_${todayStr}.json`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast(`Backup JSON berhasil diunduh (${debts.length} data)`, 'success');
+        };
+
+        const triggerImportJSON = () => {
+            const fileInput = document.getElementById('json-file-input');
+            fileInput.value = ''; // Reset agar file yang sama bisa dipilih ulang
+            fileInput.click();
+        };
+
+        const normalizeImportedRecord = (item, idx) => {
+            if (!item || typeof item !== 'object') return null;
+
+            const supplier = String(item.supplier || '').trim();
+            const dpp = Number(item.dpp) || 0;
+            const ppnAmount = Number(item.ppnAmount) || 0;
+            const total = Number(item.total) || (dpp + ppnAmount);
+            const dueDate = String(item.dueDate || '').trim();
+
+            // Validasi minimal field wajib
+            if (!supplier || total <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+                return null;
+            }
+
+            // Normalisasi array payments jika ada
+            const rawPayments = Array.isArray(item.payments) ? item.payments : [];
+            const validPayments = rawPayments
+                .filter(p => p && typeof p === 'object' && (Number(p.amount) || 0) > 0)
+                .map((p, pIdx) => ({
+                    id: p.id ? String(p.id) : `pay_imp_${Date.now()}_${idx}_${pIdx}`,
+                    amount: Number(p.amount) || 0,
+                    date: /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || '')) ? String(p.date) : getTodayDateString(),
+                    note: String(p.note || '').trim()
+                }));
+
+            return {
+                id: item.id ? String(item.id) : `debt_imp_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`,
+                supplier,
+                dpp,
+                ppnAmount,
+                ppnLabel: String(item.ppnLabel || (ppnAmount > 0 ? 'PPN' : '0%')),
+                total,
+                dueDate,
+                payments: validPayments,
+                createdAt: item.createdAt || new Date().toISOString()
+            };
+        };
+
+        const handleJSONFileSelect = (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    // Mendukung format wrapper { app: 'AP Tracker', data: [...] } maupun array langsung [...]
+                    const rawList = Array.isArray(parsed)
+                        ? parsed
+                        : (parsed && Array.isArray(parsed.data) ? parsed.data : null);
+
+                    if (!rawList) {
+                        showToast('Format JSON tidak valid. Pastikan file berasal dari AP Tracker.', 'error');
+                        return;
+                    }
+
+                    const validRecords = rawList
+                        .map((item, idx) => normalizeImportedRecord(item, idx))
+                        .filter(Boolean);
+
+                    if (validRecords.length === 0) {
+                        showToast('Tidak ada data hutang yang valid di dalam file JSON tersebut.', 'error');
+                        return;
+                    }
+
+                    pendingImportRecords = validRecords;
+
+                    // Jika data di browser masih kosong, langsung masukkan tanpa perlu tanya Merge/Replace
+                    if (debts.length === 0) {
+                        debts = validRecords;
+                        saveDebts();
+                        renderApp();
+                        showToast(`${validRecords.length} data hutang berhasil di-import!`, 'success');
+                        pendingImportRecords = [];
+                        return;
+                    }
+
+                    // Jika sudah ada data, tampilkan modal pilihan Merge atau Replace
+                    document.getElementById('import-file-info').textContent =
+                        `File: ${file.name} (${validRecords.length} catatan valid)`;
+                    const modal = document.getElementById('import-modal');
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                    lucide.createIcons();
+                } catch (err) {
+                    console.error('Error parsing JSON:', err);
+                    showToast('Gagal membaca file JSON. Pastikan file tidak rusak.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        };
+
+        const closeImportModal = () => {
+            const modal = document.getElementById('import-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingImportRecords = [];
+        };
+
+        const executeImportJSON = (mode) => {
+            if (!pendingImportRecords || pendingImportRecords.length === 0) {
+                closeImportModal();
+                return;
+            }
+
+            if (mode === 'replace') {
+                debts = [...pendingImportRecords];
+                saveDebts();
+                renderApp();
+                showToast(`Data berhasil ditimpa (${debts.length} catatan dimuat)`, 'success');
+            } else if (mode === 'merge') {
+                const existingIds = new Set(debts.map(d => d.id));
+                let addedCount = 0;
+                let skippedCount = 0;
+
+                pendingImportRecords.forEach(rec => {
+                    if (existingIds.has(rec.id)) {
+                        skippedCount++;
+                    } else {
+                        debts.push(rec);
+                        existingIds.add(rec.id);
+                        addedCount++;
+                    }
+                });
+
+                saveDebts();
+                renderApp();
+
+                if (addedCount > 0 && skippedCount > 0) {
+                    showToast(`${addedCount} data baru ditambahkan (${skippedCount} data duplikat dilewati)`, 'success');
+                } else if (addedCount > 0) {
+                    showToast(`${addedCount} data baru berhasil digabungkan`, 'success');
+                } else {
+                    showToast(`Semua data (${skippedCount}) sudah ada di aplikasi`, 'info');
+                }
+            }
+
+            closeImportModal();
         };
 
         // ==========================================
@@ -964,7 +1217,7 @@
             openConfirmModal({
                 title: 'Reset Semua Data?',
                 subtitle: 'Hapus seluruh riwayat transaksi',
-                message: `Semua ${debts.length} data hutang yang tersimpan akan dihapus permanen. Pastikan Anda sudah melakukan Export CSV jika diperlukan.`,
+                message: `Semua ${debts.length} data hutang yang tersimpan akan dihapus permanen. Pastikan Anda sudah melakukan Export JSON atau CSV jika diperlukan.`,
                 confirmText: 'Reset Semua',
                 onConfirm: () => {
                     debts = [];
@@ -979,7 +1232,7 @@
         // LOGIKA STATUS & PENGURUTAN JATUH TEMPO
         // ==========================================
         const getStatusInfo = (debt) => {
-            const { isPaid, isPartial, remainingAmount } = getDebtPaymentSummary(debt);
+            const { isPaid, isPartial } = getDebtPaymentSummary(debt);
 
             if (isPaid) {
                 return {
@@ -1140,6 +1393,7 @@
             const emptyState = document.getElementById('empty-state');
             const emptyDesc = document.getElementById('empty-state-desc');
             const loadSampleBtn = document.getElementById('load-sample-btn');
+            const emptyImportBtn = document.getElementById('empty-import-btn');
             const countBadge = document.getElementById('table-count-badge');
 
             const sorted = getSortedDebts(debts);
@@ -1165,11 +1419,13 @@
                 emptyState.classList.remove('hidden');
 
                 if (debts.length === 0) {
-                    emptyDesc.textContent = 'Silakan tambahkan catatan hutang supplier baru melalui formulir di atas.';
+                    emptyDesc.textContent = 'Silakan tambahkan catatan hutang supplier baru melalui formulir di atas atau import file JSON.';
                     loadSampleBtn.classList.remove('hidden');
+                    emptyImportBtn.classList.remove('hidden');
                 } else {
                     emptyDesc.textContent = 'Tidak ada catatan hutang yang sesuai dengan filter atau pencarian saat ini.';
                     loadSampleBtn.classList.add('hidden');
+                    emptyImportBtn.classList.add('hidden');
                 }
                 return;
             }
